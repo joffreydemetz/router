@@ -182,6 +182,8 @@ try {
 }
 ```
 
+`load()` puts the route variables in `$request->query`, next to the query-string parameters as Symfony decoded them (`?q=caf%C3%A9` reads `café`; since 2.0.4, before which the values stayed URL-encoded). A route variable wins over a query parameter of the same name.
+
 ### Redirect Management
 
 ```php
