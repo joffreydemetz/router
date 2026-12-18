@@ -77,6 +77,35 @@ class RouteTest extends TestCase
         $this->assertEquals('search', $request->query->get('component'));
     }
 
+    public function testLoadKeepsTheDecodedQueryValues(): void
+    {
+        $request = Request::create('/search/?q=caf%C3%A9+au+lait&mail=a%2Bb%40c.fr&a[]=1&a[]=2&flag');
+        $router = new Router($this->routesPath, $request);
+        $router->addYml('routes.yml');
+
+        $route = new Route($router, $request);
+        $route->load();
+
+        $this->assertSame('café au lait', $request->query->get('q'));
+        $this->assertSame('a+b@c.fr', $request->query->get('mail'));
+        $this->assertSame(['1', '2'], $request->query->all('a'));
+        $this->assertSame('', $request->query->get('flag'));
+        $this->assertSame(['q', 'mail', 'a', 'flag', 'component', 'task'], array_keys($request->query->all()), 'no encoded junk key');
+    }
+
+    public function testARouteVariableWinsOverTheQueryString(): void
+    {
+        $request = Request::create('/search/?component=other&q=x');
+        $router = new Router($this->routesPath, $request);
+        $router->addYml('routes.yml');
+
+        $route = new Route($router, $request);
+        $route->load();
+
+        $this->assertSame('search', $request->query->get('component'));
+        $this->assertSame('x', $request->query->get('q'));
+    }
+
     public function testExceptionContainsRequestInfo(): void
     {
         $request = Request::create('/invalid-route/');

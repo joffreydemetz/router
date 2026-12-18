@@ -65,20 +65,11 @@ class Route
 			}
 		}
 
-		if ($queryString = $this->request->getQueryString()) {
-			$queryParts = explode('&', $queryString);
-
-			if (count($queryParts) > 0) {
-				foreach ($queryParts as $queryPart) {
-					if (str_contains($queryPart, '=')) {
-						list($k, $v) = explode('=', $queryPart, 2);
-						if (!isset($vars[$k])) {
-							$vars[$k] = $v;
-						}
-					} elseif (!isset($vars[$queryPart])) {
-						$vars[$queryPart] = '';
-					}
-				}
+		// the query values as Symfony decoded them (the raw query string is still
+		// URL-encoded); a route variable wins over a query parameter of the same name
+		foreach ($this->request->query->all() as $k => $v) {
+			if (!isset($vars[$k])) {
+				$vars[$k] = $v;
 			}
 		}
 
