@@ -7,6 +7,9 @@
 
 namespace JDZ\Router\Generator;
 
+/**
+ * What Routes reads of a route to key it; Routes takes Route objects only.
+ */
 interface RouteInterface
 {
     public function getUrl(): string;

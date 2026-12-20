@@ -26,12 +26,8 @@ composer require jdz/router
 
 ## Requirements
 
-- PHP 8.2 or higher
-- symfony/config
-- symfony/http-foundation
-- symfony/routing
-- symfony/string
-- symfony/yaml (for YAML support)
+- PHP 8.2 or higher (tested on 8.2 to 8.6)
+- symfony/config, symfony/http-foundation, symfony/routing, symfony/string and symfony/yaml 7.4 (installed with the package; the floors are the fixed releases of the 2026-12 advisories)
 
 ## Usage
 
@@ -50,6 +46,8 @@ $router = new Router(__DIR__ . '/routes/', $request);
 $router->addYml('routes.yml');
 $router->addYml('api-routes.yml');
 ```
+
+A missing file adds nothing and is not an error, so optional route files can be listed. A file that cannot be parsed, or a path with a NUL byte, is a `RouterException`.
 
 ### Generating Routes
 
@@ -114,15 +112,15 @@ home:
     defaults:
         component: main
         task: home
-    methods: [GET]
 
 search:
     path: /search/
     defaults:
         component: search
         task: display
-    methods: [GET]
 ```
+
+`methods`, `requirements` and `options` appear when set. `export()` keys the routes by name: two URLs with the same name keep the last one.
 
 ### Route Matching
 
@@ -140,6 +138,8 @@ if ($match !== false) {
 $match = $router->match('/search/');
 ```
 
+`match()` returns `false` when no route matches, including a route that exists for another method (405) or scheme. Since 2.1.0 any other error (a broken route, a `condition` without symfony/expression-language) is thrown instead of becoming `false`. It does not follow the redirect paths.
+
 ### URL Generation
 
 ```php
@@ -156,12 +156,12 @@ $absoluteUrl = $router->url('search', [], true);
 // Returns: https://example.com/search/
 ```
 
+Without a name, `url()` builds `home`. An unknown route, and since 2.1.0 a missing or invalid parameter, is a `RouterException` (Symfony's exception is `getPrevious()`).
+
 ### Loading Routes into Application
 
 ```php
-use JDZ\Router\Route;
-
-$route = new Route($router, $request);
+$route = new \JDZ\Router\Route($router, $request);
 
 try {
     $route->load();
@@ -194,6 +194,18 @@ $router->addRedirectPaths([
 ]);
 ```
 
+Only `getRoute()` follows them (a cycle ends the search); it then sets the target path as the `_redirect` attribute of the request. `match()` and `Route::load()` ignore them.
+
+### Other methods
+
+- `getRoute(?string $pathinfo = null)`: the Symfony `Route` of a path (the request's when null), or `false`.
+- `getCurrentUrl()`: `https://<host>/<path>/` of the request. The host comes from the request's Host header: configure `Request::setTrustedHosts()` so a client cannot choose it.
+- `getCurrentPath()`: the request path without its leading slash, with a trailing one (`''` for the home).
+- `getRoutes()`: name => path of the loaded routes.
+- `NullRouter` implements the same `Contract\RouterInterface` with no routes: `match()` and `getRoute()` give `false`, the URLs `''`.
+
+The snippets below build routes with `JDZ\Router\Generator\Route`.
+
 ### JSON Routes
 
 ```php
@@ -204,7 +216,7 @@ $route = new Route('/json/api/', 'ApiEndpoint', [
 ], true); // true indicates JSON format
 
 // In YAML:
-# jsonApi:
+# apiEndpoint:   (names are camel-cased)
 #     path: /json/api/
 #     defaults:
 #         _format: json
@@ -238,7 +250,7 @@ $route->setOption('ignoreLastUrl', true);
 ```php
 use JDZ\Router\Generator\RoutesImmutable;
 
-// Create immutable route collection
+// URLs set once cannot be replaced; new URLs can still be added
 $immutableRoutes = new RoutesImmutable([
     new Route('/home/', 'Home'),
     new Route('/about/', 'About'),
@@ -257,8 +269,6 @@ try {
 
 ## Testing
 
-The package includes a comprehensive test suite with 100 tests covering all functionality.
-
 To run the tests:
 
 ```bash
@@ -270,6 +280,10 @@ Or directly with PHPUnit:
 ```bash
 vendor/bin/phpunit --colors=always --testdox
 ```
+
+## Changelog and upgrade
+
+See [CHANGELOG.md](CHANGELOG.md). Version 3.0.0 requires PHP 8.5: read [UPGRADE.md](UPGRADE.md).
 
 ## License
 

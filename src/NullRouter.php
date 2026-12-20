@@ -8,6 +8,8 @@ use JDZ\Router\Contract\RouterInterface;
 use Symfony\Component\Routing\Route;
 
 /**
+ * A router with no routes: no match, empty URLs (where no routing is wanted).
+ *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
 class NullRouter implements RouterInterface

@@ -9,4 +9,7 @@ namespace JDZ\Router;
 
 use JDZ\Router\RouterException;
 
+/**
+ * Not thrown by the package (kept for applications that throw it).
+ */
 class NoRoutesException extends RouterException {}

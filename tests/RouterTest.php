@@ -258,4 +258,65 @@ class RouterTest extends TestCase
 
         $this->assertFalse($route);
     }
+
+    // 2.1.0
+
+    /** A router on a one-file temp folder holding $yml as routes.yml. */
+    private function routerOn(string $yml, string $path = '/'): Router
+    {
+        $dir = \sys_get_temp_dir() . '/jdz-router-' . \bin2hex(\random_bytes(4)) . '/';
+        \mkdir($dir);
+        \file_put_contents($dir . 'routes.yml', $yml);
+        $router = new Router($dir, Request::create($path));
+        $router->addYml('routes.yml');
+        \unlink($dir . 'routes.yml');
+        \rmdir($dir);
+        return $router;
+    }
+
+    public function testAMissingMandatoryParameterIsARouterException(): void
+    {
+        $router = new Router($this->routesPath, Request::create('/'));
+        $router->addYml('routes.yml');
+
+        $this->expectException(RouterException::class);
+        $router->url('apiPage');
+    }
+
+    public function testAnInvalidParameterIsARouterException(): void
+    {
+        $router = $this->routerOn("item:\n    path: /item/{id}/\n    requirements: { id: '\d+' }\n");
+
+        $this->assertSame('/item/12/', $router->url('item', ['id' => 12]));
+
+        $this->expectException(RouterException::class);
+        $router->url('item', ['id' => 'abc']);
+    }
+
+    public function testAMethodNotAllowedStillMatchesNothing(): void
+    {
+        $router = new Router($this->routesPath, Request::create('/message/submit/', 'GET'));
+        $router->addYml('routes.yml');
+
+        $this->assertFalse($router->match('/message/submit/'));
+    }
+
+    public function testMatchLetsAnErrorThatIsNotARoutingOneThrough(): void
+    {
+        // a condition needs symfony/expression-language, which is not installed:
+        // the matcher throws a LogicException, which was turned into "no route"
+        $router = $this->routerOn("cond:\n    path: /cond/\n    condition: \"request.getMethod() == 'GET'\"\n", '/cond/');
+
+        $this->expectException(\LogicException::class);
+        $router->match('/cond/');
+    }
+
+    public function testANulByteInAYmlPathIsARouterException(): void
+    {
+        $router = new Router($this->routesPath, Request::create('/'));
+
+        // PHP 8.6 throws a ValueError from file_exists(); 8.2-8.5 skipped the file
+        $this->expectException(RouterException::class);
+        $router->addYml("routes.yml\0.txt");
+    }
 }

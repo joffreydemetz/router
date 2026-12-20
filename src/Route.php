@@ -11,14 +11,20 @@ use JDZ\Router\Router;
 use JDZ\Router\RouterException;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * Matches the request through a Router and pushes the route into the request:
+ * the `$attrs_props` keys become request attributes, every other route variable
+ * (and the `$query_props` keys) a query parameter.
+ */
 class Route
 {
 	protected Router $router;
 	protected Request $request;
-	private array $parameters = [];
 	private bool $isJson = false;
 
+	/** @var string[] route variables set as request attributes */
 	protected array $attrs_props = ['_format', '_route', 'controller'];
+	/** @var string[] of those, the ones also kept as query parameters */
 	protected array $query_props = ['controller'];
 
 	public function __construct(Router $router, Request $request)
@@ -27,32 +33,42 @@ class Route
 		$this->request = $request;
 	}
 
+	/**
+	 * Whether the matched route has `_format: json` (after load()).
+	 */
 	public function isJson(): bool
 	{
 		return $this->isJson;
 	}
 
+	/**
+	 * Match the request and push the route into it.
+	 *
+	 * @throws RouterException  no route matches (getRequestUri() / getRequestPath() tell which)
+	 */
 	public function load(): void
 	{
-		$path = trim($this->request->getPathInfo(), '/');
-		$path = '/' . $path . '/';
-
 		if (false === ($parameters = $this->router->match())) {
+			$path = '/' . trim($this->request->getPathInfo(), '/') . '/';
 			$e = new RouterException('Route not found');
 			$e->setRequestUri($this->request->getRequestUri());
 			$e->setRequestPath($path);
 			throw $e;
 		}
 
-		$this->parameters = $parameters;
-
-		$this->parse($this->parameters);
+		$this->parse($parameters);
 
 		if ('json' === $this->request->attributes->get('_format')) {
 			$this->isJson = true;
 		}
 	}
 
+	/**
+	 * Route variables into the request; a route variable wins over a query parameter of
+	 * the same name, the other query values stay as Symfony decoded them.
+	 *
+	 * @param array<string, mixed>  $vars
+	 */
 	protected function parse(array $vars): void
 	{
 		foreach ($this->attrs_props as $key) {

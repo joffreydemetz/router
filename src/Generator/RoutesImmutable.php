@@ -11,8 +11,16 @@ use JDZ\Router\Generator\Routes;
 use JDZ\Router\Generator\Route;
 use JDZ\Router\Generator\RouteInterface;
 
+/**
+ * Routes whose URLs, once set, cannot be replaced (new URLs can still be added).
+ */
 class RoutesImmutable extends Routes
 {
+	/**
+	 * A new route; a URL already set is an \Exception.
+	 *
+	 * @param array<string, mixed>  $vars
+	 */
 	public function createRoute(string $url, string $name = '', array $vars = [], bool $json = false): Route
 	{
 		if (isset($this->routes[$url])) {
@@ -22,6 +30,9 @@ class RoutesImmutable extends Routes
 		return parent::createRoute($url, $name, $vars, $json);
 	}
 
+	/**
+	 * @throws \Exception  the URL is already set
+	 */
 	public function addRoute(Route $route, bool $replace = false): Route
 	{
 		if (isset($this->routes[$route->getUrl()])) {
@@ -31,6 +42,9 @@ class RoutesImmutable extends Routes
 		return parent::addRoute($route);
 	}
 
+	/**
+	 * @throws \Exception  $replace or $reset, or a URL already set (all of them listed)
+	 */
 	public function addRoutes(array $routes, bool $replace = false, bool $reset = false): void
 	{
 		if (true === $reset || $replace) {

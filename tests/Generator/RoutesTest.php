@@ -267,4 +267,25 @@ class GeneratorRoutesTest extends TestCase
         $this->assertArrayHasKey('search', $export);
         $this->assertArrayHasKey('api', $export);
     }
+
+    // 2.1.0
+
+    public function testARouteInterfaceThatIsNotARouteIsRefused(): void
+    {
+        $foreign = new class implements \JDZ\Router\Generator\RouteInterface {
+            public function getUrl(): string
+            {
+                return '/foreign/';
+            }
+
+            public function getName(): string
+            {
+                return 'foreign';
+            }
+        };
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage(Route::class);
+        (new Routes())->addRoutes([$foreign]);
+    }
 }

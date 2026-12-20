@@ -49,16 +49,14 @@ try {
 
 
     // Convert routes to an array format suitable for YAML
-    $routesArray = $routes_1->export(); // Assuming getRoutes() returns an array
+    $routesArray = $routes_1->export(); // name => route, ready for Yaml::dump()
 
     // Write to a YAML file
     $yamlContent = \Symfony\Component\Yaml\Yaml::dump($routesArray, 4, 2);
     file_put_contents($resultsPath . 'grouped.yml', $yamlContent);
 
-    //echo 'Generated routes and saved to routes.yml: <br>';
-    //echo "<pre>", print_r($routesArray, true), "</pre>";
 } catch (\Exception $e) {
-    echo 'Error: ' . $e->getMessage();
+    echo 'Error: ' . $e->getMessage() . "\n";
 }
 
 // LOAD ROUTES 
@@ -74,9 +72,8 @@ try {
         '/another-old-path/' => '/another-new-path/',
     ]);
 
-    echo 'Loaded routes: <br>';
-    echo "<pre>", print_r($router->getRoutes(), true), "</pre>";
-    exit();
+    echo 'Loaded routes:' . "\n";
+    print_r($router->getRoutes());
 } catch (\JDZ\Router\RouterException $e) {
     echo 'Error: ' . $e->getMessage();
 }
