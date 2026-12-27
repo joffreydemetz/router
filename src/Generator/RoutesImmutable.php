@@ -16,57 +16,57 @@ use JDZ\Router\Generator\RouteInterface;
  */
 class RoutesImmutable extends Routes
 {
-	/**
-	 * A new route; a URL already set is an \Exception.
-	 *
-	 * @param array<string, mixed>  $vars
-	 */
-	public function createRoute(string $url, string $name = '', array $vars = [], bool $json = false): Route
-	{
-		if (isset($this->routes[$url])) {
-			throw new \Exception('Routes are immutable');
-		}
+    /**
+     * A new route; a URL already set is an \Exception.
+     *
+     * @param array<string, mixed>  $vars
+     */
+    public function createRoute(string $url, string $name = '', array $vars = [], bool $json = false): Route
+    {
+        if (isset($this->routes[$url])) {
+            throw new \Exception('Routes are immutable');
+        }
 
-		return parent::createRoute($url, $name, $vars, $json);
-	}
+        return parent::createRoute($url, $name, $vars, $json);
+    }
 
-	/**
-	 * @throws \Exception  the URL is already set
-	 */
-	public function addRoute(Route $route, bool $replace = false): Route
-	{
-		if (isset($this->routes[$route->getUrl()])) {
-			throw new \Exception('Routes are immutable');
-		}
+    /**
+     * @throws \Exception  the URL is already set
+     */
+    public function addRoute(Route $route, bool $replace = false): Route
+    {
+        if (isset($this->routes[$route->getUrl()])) {
+            throw new \Exception('Routes are immutable');
+        }
 
-		return parent::addRoute($route);
-	}
+        return parent::addRoute($route);
+    }
 
-	/**
-	 * @throws \Exception  $replace or $reset, or a URL already set (all of them listed)
-	 */
-	public function addRoutes(array $routes, bool $replace = false, bool $reset = false): void
-	{
-		if (true === $reset || $replace) {
-			throw new \Exception('Routes are immutable');
-		}
+    /**
+     * @throws \Exception  $replace or $reset, or a URL already set (all of them listed)
+     */
+    public function addRoutes(array $routes, bool $replace = false, bool $reset = false): void
+    {
+        if (true === $reset || $replace) {
+            throw new \Exception('Routes are immutable');
+        }
 
-		$errors = [];
-		foreach ($routes as $route) {
-			if ($route instanceof RouteInterface) {
-				$url = $route->getUrl();
-			} else {
-				$url = $route['url'] ?? '';
-			}
-			if (isset($this->routes[$url])) {
-				$errors[] = $url;
-			}
-		}
+        $errors = [];
+        foreach ($routes as $route) {
+            if ($route instanceof RouteInterface) {
+                $url = $route->getUrl();
+            } else {
+                $url = $route['url'] ?? '';
+            }
+            if (isset($this->routes[$url])) {
+                $errors[] = $url;
+            }
+        }
 
-		if ($errors) {
-			throw new \Exception('Routes are immutable (cannot modify): ' . ' - ' . implode("\n" . ' - ', $errors));
-		}
+        if ($errors) {
+            throw new \Exception('Routes are immutable (cannot modify): ' . ' - ' . implode("\n" . ' - ', $errors));
+        }
 
-		parent::addRoutes($routes, false, $reset);
-	}
+        parent::addRoutes($routes, false, $reset);
+    }
 }

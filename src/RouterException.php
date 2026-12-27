@@ -13,40 +13,40 @@ namespace JDZ\Router;
  */
 class RouterException extends \RuntimeException
 {
-  private string $requestUri = '';
-  private string $requestPath = '';
+    private string $requestUri = '';
+    private string $requestPath = '';
 
-  /**
-   * @return $this
-   */
-  public function setRequestUri(string $requestUri): self
-  {
-    $this->requestUri = $requestUri;
-    return $this;
-  }
+    /**
+     * @return $this
+     */
+    public function setRequestUri(string $requestUri): self
+    {
+        $this->requestUri = $requestUri;
+        return $this;
+    }
 
-  /**
-   * The request URI that matched no route.
-   */
-  public function getRequestUri(): string
-  {
-    return $this->requestUri;
-  }
+    /**
+     * The request URI that matched no route.
+     */
+    public function getRequestUri(): string
+    {
+        return $this->requestUri;
+    }
 
-  /**
-   * @return $this
-   */
-  public function setRequestPath(string $requestPath): self
-  {
-    $this->requestPath = $requestPath;
-    return $this;
-  }
+    /**
+     * @return $this
+     */
+    public function setRequestPath(string $requestPath): self
+    {
+        $this->requestPath = $requestPath;
+        return $this;
+    }
 
-  /**
-   * The path that matched no route (`/x/`).
-   */
-  public function getRequestPath(): string
-  {
-    return $this->requestPath;
-  }
+    /**
+     * The path that matched no route (`/x/`).
+     */
+    public function getRequestPath(): string
+    {
+        return $this->requestPath;
+    }
 }

@@ -44,7 +44,7 @@ try {
             'component' => 'page',
             'task' => 'display',
             'slug' => 'example3',
-        ])
+        ]),
     );
 
 
@@ -59,7 +59,7 @@ try {
     echo 'Error: ' . $e->getMessage() . "\n";
 }
 
-// LOAD ROUTES 
+// LOAD ROUTES
 try {
     $request = \Symfony\Component\HttpFoundation\Request::createFromGlobals();
 

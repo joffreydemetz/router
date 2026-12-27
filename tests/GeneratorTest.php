@@ -58,7 +58,7 @@ class GeneratorTest extends TestCase
                 'component' => 'page',
                 'task' => 'display',
                 'slug' => 'example',
-            ])
+            ]),
         ]);
 
         $this->assertCount(1, $immutableRoutes->getRoutes());
