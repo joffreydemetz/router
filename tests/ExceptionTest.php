@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 use PHPUnit\Framework\TestCase;
 use JDZ\Router\RouterException;
-use JDZ\Router\NoRoutesException;
 
 class ExceptionTest extends TestCase
 {
@@ -74,25 +75,6 @@ class ExceptionTest extends TestCase
 
         $this->assertInstanceOf(RouterException::class, $result);
         $this->assertEquals('/test-uri/?param=value', $exception->getRequestUri());
-        $this->assertEquals('/test-path/', $exception->getRequestPath());
-    }
-
-    public function testNoRoutesExceptionExtendsRouterException(): void
-    {
-        $exception = new NoRoutesException('No routes loaded');
-
-        $this->assertInstanceOf(RouterException::class, $exception);
-        $this->assertInstanceOf(\RuntimeException::class, $exception);
-        $this->assertEquals('No routes loaded', $exception->getMessage());
-    }
-
-    public function testNoRoutesExceptionWithRequestInfo(): void
-    {
-        $exception = new NoRoutesException('No routes available');
-        $exception->setRequestUri('/test-uri/');
-        $exception->setRequestPath('/test-path/');
-
-        $this->assertEquals('/test-uri/', $exception->getRequestUri());
         $this->assertEquals('/test-path/', $exception->getRequestPath());
     }
 

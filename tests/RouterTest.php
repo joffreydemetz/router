@@ -1,6 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 use PHPUnit\Framework\TestCase;
+use JDZ\Router\NullRouter;
 use JDZ\Router\Router;
 use JDZ\Router\RouterException;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,7 +65,7 @@ class RouterTest extends TestCase
         $this->assertEquals('display', $match['task']);
     }
 
-    public function testMatchReturnsFalseForInvalidRoute(): void
+    public function testMatchReturnsNullForInvalidRoute(): void
     {
         $request = Request::create('/invalid-route/');
         $router = new Router($this->routesPath, $request);
@@ -70,7 +73,7 @@ class RouterTest extends TestCase
 
         $match = $router->match('/invalid-route/');
 
-        $this->assertFalse($match);
+        $this->assertNull($match);
     }
 
     public function testUrlGenerationWithDefaultHome(): void
@@ -141,7 +144,7 @@ class RouterTest extends TestCase
 
         $route = $router->getRoute();
 
-        $this->assertNotFalse($route);
+        $this->assertNotNull($route);
         $this->assertSame('/search/', $route->getPath());
         $this->assertSame('/search/', $request->attributes->get('_redirect'));
     }
@@ -154,7 +157,7 @@ class RouterTest extends TestCase
 
         $router->addRedirectPaths(['/a/' => '/b/', '/b/' => '/a/']);
 
-        $this->assertFalse($router->getRoute());
+        $this->assertNull($router->getRoute());
     }
 
     public function testAddRedirectPathsInvalidSamePath(): void
@@ -244,11 +247,11 @@ class RouterTest extends TestCase
 
         $route = $router->getRoute('/search/');
 
-        $this->assertNotFalse($route);
+        $this->assertNotNull($route);
         $this->assertEquals('/search/', $route->getPath());
     }
 
-    public function testGetRouteReturnsFalseForInvalidPath(): void
+    public function testGetRouteReturnsNullForInvalidPath(): void
     {
         $request = Request::create('/invalid/');
         $router = new Router($this->routesPath, $request);
@@ -256,7 +259,7 @@ class RouterTest extends TestCase
 
         $route = $router->getRoute('/invalid/');
 
-        $this->assertFalse($route);
+        $this->assertNull($route);
     }
 
     // 2.1.0
@@ -298,7 +301,7 @@ class RouterTest extends TestCase
         $router = new Router($this->routesPath, Request::create('/message/submit/', 'GET'));
         $router->addYml('routes.yml');
 
-        $this->assertFalse($router->match('/message/submit/'));
+        $this->assertNull($router->match('/message/submit/'));
     }
 
     public function testMatchLetsAnErrorThatIsNotARoutingOneThrough(): void
@@ -318,5 +321,41 @@ class RouterTest extends TestCase
         // PHP 8.6 throws a ValueError from file_exists(); 8.2-8.5 skipped the file
         $this->expectException(RouterException::class);
         $router->addYml("routes.yml\0.txt");
+    }
+
+    // 3.0.0
+
+    /** a path of digits is an int array key */
+    public function testANumericPathIsRedirected(): void
+    {
+        $request = Request::create('/2024/');
+        $router = new Router($this->routesPath, $request);
+        $router->addYml('routes.yml')->addRedirectPaths(['2024' => '/search/']);
+
+        $this->assertSame('/search/', $router->getRoute()?->getPath());
+        $this->assertSame('/search/', $request->attributes->get('_redirect'));
+    }
+
+    public function testTheHomeCanBeRedirected(): void
+    {
+        $router = $this->routerOn("search:\n    path: /search/\n");
+        $router->addRedirectPaths(['/' => '/search/']);
+
+        $this->assertSame('/search/', $router->getRoute()?->getPath());
+    }
+
+    /** '0' is a path (it lost its trailing slash) */
+    public function testTheCurrentPathOfZero(): void
+    {
+        $this->assertSame('0/', (new Router($this->routesPath, Request::create('/0/')))->getCurrentPath());
+    }
+
+    public function testTheNullRouterMatchesNothing(): void
+    {
+        $router = new NullRouter();
+
+        $this->assertNull($router->match('/'));
+        $this->assertNull($router->getRoute('/'));
+        $this->assertSame(['', '', '', []], [$router->url('home'), $router->getCurrentUrl(), $router->getCurrentPath(), $router->getRoutes()]);
     }
 }

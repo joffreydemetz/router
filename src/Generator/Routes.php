@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,7 +9,7 @@
 
 namespace JDZ\Router\Generator;
 
-use JDZ\Router\Generator\Route;
+use JDZ\Router\RouterException;
 
 /**
  * A set of generated routes keyed by URL, exported as a YAML-ready array keyed by
@@ -49,13 +51,13 @@ class Routes
     /**
      * Set a route by its URL.
      *
-     * @throws \Exception  the URL is set and $replace is false
+     * @throws RouterException  the URL is set and $replace is false
      */
     public function addRoute(Route $route, bool $replace = true): Route
     {
         if (isset($this->routes[$route->getUrl()])) {
             if (false === $replace) {
-                throw new \Exception('Route ' . $route->getUrl() . ' is already set and cannot be replaced');
+                throw new RouterException('Route ' . $route->getUrl() . ' is already set and cannot be replaced');
             }
         }
 
@@ -68,10 +70,10 @@ class Routes
      * Add routes (Route objects or arrays).
      *
      * @param array<mixed>  $routes  Route objects or arrays `[url, name?, vars?, json?]`
-     * @param bool  $replace  replace a URL already set (an \Exception otherwise)
+     * @param bool  $replace  replace a URL already set (a RouterException otherwise)
      * @param bool  $reset    drop the routes set before
      *
-     * @throws \InvalidArgumentException  a RouteInterface that is not a Route (2.1.0; a TypeError before)
+     * @throws RouterException  a URL already set, or something that is not a route
      */
     public function addRoutes(array $routes, bool $replace = false, bool $reset = false): void
     {
@@ -80,23 +82,37 @@ class Routes
         }
 
         foreach ($routes as $route) {
-            if ($route instanceof RouteInterface && !$route instanceof Route) {
-                throw new \InvalidArgumentException('Routes takes ' . Route::class . ' objects or route arrays, not ' . \get_class($route));
-            }
-
-            if (!($route instanceof RouteInterface)) {
-                $route = $this->createRoute($route['url'], $route['name'] ?? '', $route['vars'] ?? [], $route['json'] ?? false);
+            if (!$route instanceof Route) {
+                $route = $this->fromArray($route);
             }
 
             if (isset($this->routes[$route->getUrl()])) {
                 if (false === $replace) {
-                    throw new \Exception('Route ' . $route->getUrl() . ' is already set');
+                    throw new RouterException('Route ' . $route->getUrl() . ' is already set');
                 }
                 unset($this->routes[$route->getUrl()]);
             }
 
             $this->addRoute($route);
         }
+    }
+
+    /**
+     * A route out of `[url, name?, vars?, json?]`.
+     */
+    private function fromArray(mixed $route): Route
+    {
+        $route = \is_array($route) ? $route : [];
+        $url = $route['url'] ?? null;
+        $name = $route['name'] ?? '';
+        $vars = $route['vars'] ?? [];
+
+        if (!\is_string($url) || !\is_scalar($name) || !\is_array($vars)) {
+            throw new RouterException('Routes takes ' . Route::class . ' objects, or arrays with a url and optionally a name, vars and json');
+        }
+
+        /** @var array<string, mixed> $vars */
+        return new Route($url, (string) $name, $vars, (bool) ($route['json'] ?? false));
     }
 
     /**
@@ -108,8 +124,7 @@ class Routes
     {
         $routes = [];
         foreach ($this->routes as $route) {
-            list($routeName, $routeTitle, $routeJson, $routeData) = $route->export();
-            $routes[$routeName] = $routeData;
+            $routes[$route->getName()] = $route->toArray();
         }
         return $routes;
     }
@@ -129,24 +144,20 @@ class Routes
     }
 
     /**
-     * The route of a URL, or false.
+     * The route of a URL, or null.
      */
-    public function getRoute(string $url): Route|false
+    public function getRoute(string $url): ?Route
     {
-        return $this->routes[$url] ?? false;
+        return $this->routes[$url] ?? null;
     }
 
     /**
      * The route of a URL.
      *
-     * @throws \Exception  not set
+     * @throws RouterException  not set
      */
     public function get(string $url): Route
     {
-        if (false === ($route = $this->getRoute($url))) {
-            throw new \Exception('Route ' . $url . ' not found');
-        }
-
-        return $route;
+        return $this->getRoute($url) ?? throw new RouterException('Route ' . $url . ' not found');
     }
 }

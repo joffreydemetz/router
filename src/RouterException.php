@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -16,10 +18,7 @@ class RouterException extends \RuntimeException
     private string $requestUri = '';
     private string $requestPath = '';
 
-    /**
-     * @return $this
-     */
-    public function setRequestUri(string $requestUri): self
+    public function setRequestUri(string $requestUri): static
     {
         $this->requestUri = $requestUri;
         return $this;
@@ -33,10 +32,7 @@ class RouterException extends \RuntimeException
         return $this->requestUri;
     }
 
-    /**
-     * @return $this
-     */
-    public function setRequestPath(string $requestPath): self
+    public function setRequestPath(string $requestPath): static
     {
         $this->requestPath = $requestPath;
         return $this;

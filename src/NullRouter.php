@@ -19,14 +19,14 @@ class NullRouter implements RouterInterface
         return '';
     }
 
-    public function match(?string $pathinfo = null): array|false
+    public function match(?string $pathinfo = null): ?array
     {
-        return false;
+        return null;
     }
 
-    public function getRoute(?string $pathinfo = null): Route|false
+    public function getRoute(?string $pathinfo = null): ?Route
     {
-        return false;
+        return null;
     }
 
     public function getCurrentUrl(): string

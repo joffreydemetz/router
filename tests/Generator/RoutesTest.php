@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use JDZ\Router\Generator\Route;
 use JDZ\Router\Generator\Routes;
+use JDZ\Router\RouterException;
 
 class GeneratorRoutesTest extends TestCase
 {
@@ -76,7 +80,7 @@ class GeneratorRoutesTest extends TestCase
 
         $routes->addRoute($route1);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $routes->addRoute($route2, false);
     }
 
@@ -135,7 +139,7 @@ class GeneratorRoutesTest extends TestCase
         $routes = new Routes();
         $routes->addRoute(new Route('/test/', 'Test'));
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $routes->addRoutes([
             new Route('/test/', 'TestModified'),
         ], false);
@@ -184,13 +188,13 @@ class GeneratorRoutesTest extends TestCase
         $this->assertEquals('/test/', $retrieved->getUrl());
     }
 
-    public function testGetRouteReturnsFalseForNonExistent(): void
+    public function testGetRouteReturnsNullForNonExistent(): void
     {
         $routes = new Routes();
 
         $retrieved = $routes->getRoute('/non-existent/');
 
-        $this->assertFalse($retrieved);
+        $this->assertNull($retrieved);
     }
 
     public function testGet(): void
@@ -209,7 +213,7 @@ class GeneratorRoutesTest extends TestCase
     {
         $routes = new Routes();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $routes->get('/non-existent/');
     }
 
@@ -268,24 +272,59 @@ class GeneratorRoutesTest extends TestCase
         $this->assertArrayHasKey('api', $export);
     }
 
-    // 2.1.0
+    // 3.0.0
 
-    public function testARouteInterfaceThatIsNotARouteIsRefused(): void
+    public static function notRoutes(): array
     {
-        $foreign = new class implements \JDZ\Router\Generator\RouteInterface {
-            public function getUrl(): string
-            {
-                return '/foreign/';
-            }
+        return [
+            'an object' => [new \stdClass()],
+            'a string' => ['/x/'],
+            'an array without a url' => [['name' => 'x']],
+            'a name that is an array' => [['url' => '/x/', 'name' => ['x']]],
+            'vars that are not an array' => [['url' => '/x/', 'vars' => 'x']],
+        ];
+    }
 
-            public function getName(): string
-            {
-                return 'foreign';
-            }
-        };
-
-        $this->expectException(\InvalidArgumentException::class);
+    #[DataProvider('notRoutes')]
+    public function testSomethingThatIsNotARouteIsRefused(mixed $route): void
+    {
+        $this->expectException(RouterException::class);
         $this->expectExceptionMessage(Route::class);
-        (new Routes())->addRoutes([$foreign]);
+        (new Routes())->addRoutes([$route]);
+    }
+
+    /** strict types: what 1.x and 2.x coerced in a route array (YAML, a database row) still is */
+    public function testTheScalarsOfARouteArrayAreConverted(): void
+    {
+        $routes = new Routes([['url' => '/404/', 'name' => 404, 'vars' => [7 => 'x'], 'json' => 1]]);
+
+        $route = $routes->get('/404/');
+        $this->assertSame('404', $route->getName());
+        $this->assertTrue($route->isJson());
+        $this->assertSame('b', $route->setVars([7 => 'b'])->setOptions([8 => 'c'])->getVar('7'));
+    }
+
+    public function testAnArrayReplacesTheRouteOfItsUrl(): void
+    {
+        $routes = new Routes([new Route('/x/', 'Old', ['a' => 1, 'b' => 2])]);
+
+        $routes->addRoutes([['url' => '/x/', 'name' => 'New', 'vars' => ['a' => 3], 'json' => true]], true);
+
+        // it kept the old name and json, and merged the vars
+        $this->assertSame('new', $routes->get('/x/')->getName());
+        $this->assertSame(['a' => 3], $routes->get('/x/')->getVars());
+        $this->assertTrue($routes->get('/x/')->isJson());
+    }
+
+    public function testARefusedArrayLeavesTheRouteAsItWas(): void
+    {
+        $routes = new Routes([new Route('/x/', 'Old', ['a' => 1])]);
+
+        try {
+            $routes->addRoutes([['url' => '/x/', 'vars' => ['a' => 3]]]);
+            $this->fail('the URL is already set');
+        } catch (RouterException) {
+            $this->assertSame(['a' => 1], $routes->get('/x/')->getVars());
+        }
     }
 }

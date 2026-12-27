@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,19 +9,16 @@
 
 namespace JDZ\Router;
 
-use JDZ\Router\Router;
-use JDZ\Router\RouterException;
+use JDZ\Router\Contract\RouterInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Matches the request through a Router and pushes the route into the request:
+ * Matches the request through a router and pushes the route into the request:
  * the `$attrs_props` keys become request attributes, every other route variable
  * (and the `$query_props` keys) a query parameter.
  */
 class Route
 {
-    protected Router $router;
-    protected Request $request;
     private bool $isJson = false;
 
     /** @var string[] route variables set as request attributes */
@@ -27,11 +26,7 @@ class Route
     /** @var string[] of those, the ones also kept as query parameters */
     protected array $query_props = ['controller'];
 
-    public function __construct(Router $router, Request $request)
-    {
-        $this->router = $router;
-        $this->request = $request;
-    }
+    public function __construct(protected RouterInterface $router, protected Request $request) {}
 
     /**
      * Whether the matched route has `_format: json` (after load()).
@@ -48,7 +43,7 @@ class Route
      */
     public function load(): void
     {
-        if (false === ($parameters = $this->router->match())) {
+        if (null === ($parameters = $this->router->match())) {
             $path = '/' . trim($this->request->getPathInfo(), '/') . '/';
             $e = new RouterException('Route not found');
             $e->setRequestUri($this->request->getRequestUri());
@@ -58,16 +53,14 @@ class Route
 
         $this->parse($parameters);
 
-        if ('json' === $this->request->attributes->get('_format')) {
-            $this->isJson = true;
-        }
+        $this->isJson = 'json' === $this->request->attributes->get('_format');
     }
 
     /**
      * Route variables into the request; a route variable wins over a query parameter of
      * the same name, the other query values stay as Symfony decoded them.
      *
-     * @param array<string, mixed>  $vars
+     * @param array<mixed>  $vars
      */
     protected function parse(array $vars): void
     {
@@ -90,7 +83,8 @@ class Route
         }
 
         foreach ($vars as $key => $value) {
-            $this->request->query->set($key, $value);
+            // a numeric query parameter (?1=a) comes back from the array as an int
+            $this->request->query->set((string) $key, $value);
         }
     }
 }

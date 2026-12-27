@@ -14,7 +14,6 @@
 - HTTP method constraints (GET, POST, etc.).
 - Route parameter requirements and defaults.
 - Immutable route collections for read-only configurations.
-- Type-safe with PHP 8.2+ features.
 
 ## Installation
 
@@ -26,8 +25,8 @@ composer require jdz/router
 
 ## Requirements
 
-- PHP 8.2 or higher (tested on 8.2 to 8.6)
-- symfony/config, symfony/http-foundation, symfony/routing, symfony/string and symfony/yaml 7.4 (installed with the package; the floors are the fixed releases of the 2026-12 advisories)
+- PHP 8.5 or higher (tested on 8.5 and 8.6); on PHP 8.2 to 8.4, use the 2.1 line (`^2.1`)
+- symfony/config, symfony/http-foundation, symfony/routing, symfony/string and symfony/yaml, 7.4 or 8 (installed with the package; the older releases have security advisories)
 
 ## Usage
 
@@ -91,6 +90,8 @@ $route = $routes->createRoute('/about/', 'About', [
 $routes->addRoute($route);
 ```
 
+A URL is set once: `addRoutes($routes, true)` replaces the ones already there, and `addRoutes($routes, false, true)` starts from an empty set. A URL already set, or something that is not a route, is a `RouterException`.
+
 ### Export Routes to YAML
 
 ```php
@@ -128,7 +129,7 @@ search:
 // Match the current request
 $match = $router->match();
 
-if ($match !== false) {
+if (null !== $match) {
     $component = $match['component'];
     $task = $match['task'];
     // Handle the matched route
@@ -138,7 +139,7 @@ if ($match !== false) {
 $match = $router->match('/search/');
 ```
 
-`match()` returns `false` when no route matches, including a route that exists for another method (405) or scheme. Since 2.1.0 any other error (a broken route, a `condition` without symfony/expression-language) is thrown instead of becoming `false`. It does not follow the redirect paths.
+`match()` returns `null` when no route matches, including a route that exists for another method (405) or scheme. Any other error (a broken route, a `condition` without symfony/expression-language) is thrown. It does not follow the redirect paths.
 
 ### URL Generation
 
@@ -156,7 +157,7 @@ $absoluteUrl = $router->url('search', [], true);
 // Returns: https://example.com/search/
 ```
 
-Without a name, `url()` builds `home`. An unknown route, and since 2.1.0 a missing or invalid parameter, is a `RouterException` (Symfony's exception is `getPrevious()`).
+Without a name, `url()` builds `home`. An unknown route, a missing or an invalid parameter is a `RouterException` (Symfony's exception is `getPrevious()`).
 
 ### Loading Routes into Application
 
@@ -182,7 +183,7 @@ try {
 }
 ```
 
-`load()` puts the route variables in `$request->query`, next to the query-string parameters as Symfony decoded them (`?q=caf%C3%A9` reads `café`; since 2.0.4, before which the values stayed URL-encoded). A route variable wins over a query parameter of the same name.
+`load()` puts the route variables in `$request->query`, next to the query-string parameters as Symfony decoded them (`?q=caf%C3%A9` reads `café`). A route variable wins over a query parameter of the same name. The first argument is any `Contract\RouterInterface`.
 
 ### Redirect Management
 
@@ -198,11 +199,11 @@ Only `getRoute()` follows them (a cycle ends the search); it then sets the targe
 
 ### Other methods
 
-- `getRoute(?string $pathinfo = null)`: the Symfony `Route` of a path (the request's when null), or `false`.
+- `getRoute(?string $pathinfo = null)`: the Symfony `Route` of a path (the request's when null), or `null`.
 - `getCurrentUrl()`: `https://<host>/<path>/` of the request. The host comes from the request's Host header: configure `Request::setTrustedHosts()` so a client cannot choose it.
 - `getCurrentPath()`: the request path without its leading slash, with a trailing one (`''` for the home).
 - `getRoutes()`: name => path of the loaded routes.
-- `NullRouter` implements the same `Contract\RouterInterface` with no routes: `match()` and `getRoute()` give `false`, the URLs `''`.
+- `NullRouter` implements the same `Contract\RouterInterface` with no routes: `match()` and `getRoute()` give `null`, the URLs `''`.
 
 The snippets below build routes with `JDZ\Router\Generator\Route`.
 
@@ -262,7 +263,7 @@ $immutableRoutes->addRoute(new Route('/contact/', 'Contact'));
 // Try to modify existing route (throws exception)
 try {
     $immutableRoutes->addRoute(new Route('/home/', 'HomeModified'));
-} catch (\Exception $e) {
+} catch (\JDZ\Router\RouterException $e) {
     // Routes are immutable
 }
 ```
@@ -283,7 +284,7 @@ vendor/bin/phpunit --colors=always --testdox
 
 ## Changelog and upgrade
 
-See [CHANGELOG.md](CHANGELOG.md). Version 3.0.0 requires PHP 8.5: read [UPGRADE.md](UPGRADE.md).
+See [CHANGELOG.md](CHANGELOG.md). Coming from 2.x: read [UPGRADE.md](UPGRADE.md).
 
 ## License
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use PHPUnit\Framework\TestCase;
 use JDZ\Router\Generator\Route;
 use JDZ\Router\Generator\Routes;
@@ -13,7 +15,7 @@ class GeneratorTest extends TestCase
             'component' => 'page',
             'task' => 'display',
             'slug' => 'example',
-        ], 'example-alias');
+        ], true);
 
         $this->assertEquals('/example/', $route->getUrl());
         $this->assertEquals('example', $route->getName());
@@ -33,13 +35,13 @@ class GeneratorTest extends TestCase
             'component' => 'page',
             'task' => 'display',
             'slug' => 'example',
-        ], 'example-alias');
+        ], true);
 
         $route2 = new Route('/example2/', 'Example2', [
             'component' => 'page',
             'task' => 'display',
             'slug' => 'example2',
-        ], 'example2-alias');
+        ], true);
 
         $routes->addRoute($route1);
         $routes->addRoute($route2);

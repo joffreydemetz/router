@@ -21,16 +21,16 @@ interface RouterInterface
     public function url(?string $name = null, array $params = [], bool $absolute = false): string;
 
     /**
-     * The route variables of a path (the request's when null), or false.
+     * The route variables of a path (the request's when null), or null.
      *
-     * @return array<string, mixed>|false
+     * @return array<mixed>|null
      */
-    public function match(?string $pathinfo = null): array|false;
+    public function match(?string $pathinfo = null): ?array;
 
     /**
-     * The route of a path (the request's when null), or false.
+     * The route of a path (the request's when null), or null.
      */
-    public function getRoute(?string $pathinfo = null): Route|false;
+    public function getRoute(?string $pathinfo = null): ?Route;
 
     /**
      * The absolute URL of the request.

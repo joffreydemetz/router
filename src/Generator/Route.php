@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -13,7 +15,7 @@ use function Symfony\Component\String\u;
  * One route to generate: URL, name (camelCase), title (humanised), defaults (vars),
  * options, methods; toArray() is its symfony/routing YAML entry.
  */
-class Route implements RouteInterface
+class Route
 {
     private string $url;
     private string $name;
@@ -45,21 +47,17 @@ class Route implements RouteInterface
             ->replace('_', ' ')
             ->title();
 
-        $name = $name->camel()->toString();
-
         $this->url = $url;
-        $this->name = (string) $name;
-        $this->title = (string) $title;
+        $this->name = $name->camel()->toString();
+        $this->title = $title->toString();
         $this->vars = $vars;
         $this->json = $json;
     }
 
     /**
-     * The URL.
-     *
-     * @return $this
+     * Set the URL.
      */
-    public function setUrl(string $url): self
+    public function setUrl(string $url): static
     {
         $this->url = $url;
         return $this;
@@ -90,11 +88,9 @@ class Route implements RouteInterface
     }
 
     /**
-     * Whether the route is JSON.
-     *
-     * @return $this
+     * Make the route JSON, or not.
      */
-    public function withJson(bool $json = true): self
+    public function withJson(bool $json = true): static
     {
         $this->json = $json;
         return $this;
@@ -122,23 +118,19 @@ class Route implements RouteInterface
      * Set defaults (merged).
      *
      * @param array<string, mixed>  $vars
-     *
-     * @return $this
      */
-    public function setVars(array $vars): self
+    public function setVars(array $vars): static
     {
         foreach ($vars as $key => $value) {
-            $this->setVar($key, $value);
+            $this->setVar((string) $key, $value);
         }
         return $this;
     }
 
     /**
      * Set one default; null leaves it out of toArray().
-     *
-     * @return $this
      */
-    public function setVar(string $key, mixed $value): self
+    public function setVar(string $key, mixed $value): static
     {
         $this->vars[$key] = $value;
         return $this;
@@ -156,13 +148,11 @@ class Route implements RouteInterface
      * Set options (merged).
      *
      * @param array<string, mixed>  $options
-     *
-     * @return $this
      */
-    public function setOptions(array $options): self
+    public function setOptions(array $options): static
     {
         foreach ($options as $key => $value) {
-            $this->setOption($key, $value);
+            $this->setOption((string) $key, $value);
         }
         return $this;
     }
@@ -177,10 +167,8 @@ class Route implements RouteInterface
 
     /**
      * Set one option; null leaves it out of toArray().
-     *
-     * @return $this
      */
-    public function setOption(string $key, mixed $value): self
+    public function setOption(string $key, mixed $value): static
     {
         $this->options[$key] = $value;
         return $this;
@@ -198,10 +186,8 @@ class Route implements RouteInterface
      * The HTTP methods; none means any.
      *
      * @param string[]  $methods
-     *
-     * @return $this
      */
-    public function setMethods(array $methods): self
+    public function setMethods(array $methods): static
     {
         $this->methods = $methods;
         return $this;
@@ -216,7 +202,7 @@ class Route implements RouteInterface
     }
 
     /**
-     * `[name, title, json, toArray()]`, read by Routes::export().
+     * `[name, title, json, toArray()]`.
      *
      * @return array{0: string, 1: string, 2: bool, 3: array<string, mixed>}
      */

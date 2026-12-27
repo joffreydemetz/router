@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 use PHPUnit\Framework\TestCase;
 use JDZ\Router\Generator\Route;
 use JDZ\Router\Generator\Routes;
 use JDZ\Router\Generator\RoutesImmutable;
+use JDZ\Router\RouterException;
 
 class GeneratorRoutesImmutableTest extends TestCase
 {
@@ -31,7 +34,7 @@ class GeneratorRoutesImmutableTest extends TestCase
             new Route('/test/', 'Test'),
         ]);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $this->expectExceptionMessage('Routes are immutable');
         $immutableRoutes->createRoute('/test/', 'TestModified');
     }
@@ -52,7 +55,7 @@ class GeneratorRoutesImmutableTest extends TestCase
             new Route('/test/', 'Test'),
         ]);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $this->expectExceptionMessage('Routes are immutable');
         $immutableRoutes->addRoute(new Route('/test/', 'TestModified'));
     }
@@ -74,7 +77,7 @@ class GeneratorRoutesImmutableTest extends TestCase
             new Route('/initial/', 'Initial'),
         ]);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $this->expectExceptionMessage('Routes are immutable');
         $immutableRoutes->addRoutes([
             new Route('/new/', 'New'),
@@ -87,7 +90,7 @@ class GeneratorRoutesImmutableTest extends TestCase
             new Route('/initial/', 'Initial'),
         ]);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $this->expectExceptionMessage('Routes are immutable');
         $immutableRoutes->addRoutes([
             new Route('/new/', 'New'),
@@ -100,7 +103,7 @@ class GeneratorRoutesImmutableTest extends TestCase
             new Route('/test/', 'Test'),
         ]);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $this->expectExceptionMessage('Routes are immutable (cannot modify)');
         $immutableRoutes->addRoutes([
             new Route('/test/', 'TestModified'),
@@ -114,7 +117,7 @@ class GeneratorRoutesImmutableTest extends TestCase
             new Route('/test2/', 'Test2'),
         ]);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $this->expectExceptionMessage('Routes are immutable (cannot modify)');
         $immutableRoutes->addRoutes([
             new Route('/test1/', 'Test1Modified'),
@@ -140,7 +143,7 @@ class GeneratorRoutesImmutableTest extends TestCase
             new Route('/test/', 'Test'),
         ]);
 
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $immutableRoutes->addRoutes([
             [
                 'url' => '/test/',
@@ -231,7 +234,7 @@ class GeneratorRoutesImmutableTest extends TestCase
         $this->assertCount(4, $immutableRoutes->getRoutes());
 
         // Verify we cannot modify existing routes
-        $this->expectException(\Exception::class);
+        $this->expectException(RouterException::class);
         $immutableRoutes->addRoute(new Route('/home/', 'HomeModified'));
     }
 }

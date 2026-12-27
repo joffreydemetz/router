@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -27,10 +29,8 @@ use Symfony\Component\Routing\RouteCollection;
  */
 class Router implements RouterInterface
 {
-    private string $basePath;
-    private Request $request;
-    private RouteCollection $collection;
-    private RequestContext $requestContext;
+    private readonly RouteCollection $collection;
+    private readonly RequestContext $requestContext;
     /** @var array<string, string> old path => new path, both "/x/" */
     private array $redirectPaths = [];
 
@@ -38,11 +38,8 @@ class Router implements RouterInterface
      * @param string  $basePath  the folder of the routes files (with its trailing slash)
      * @param Request  $request  the request to match; also the context of the generated URLs
      */
-    public function __construct(string $basePath, Request $request)
+    public function __construct(private readonly string $basePath, private readonly Request $request)
     {
-        $this->basePath = $basePath;
-        $this->request = $request;
-
         $this->requestContext = new RequestContext();
         $this->requestContext->fromRequest($this->request);
 
@@ -53,13 +50,12 @@ class Router implements RouterInterface
      * Add the routes of a YAML file (symfony/routing format), relative to the base path.
      *
      * A missing file adds nothing and is not an error (optional route files). A NUL byte
-     * in the path is a RouterException (2.1.0; PHP 8.6 threw a ValueError).
+     * in the path is a RouterException.
      *
-     * @return $this
      *
      * @throws RouterException  the file cannot be loaded
      */
-    public function addYml(string $path): self
+    public function addYml(string $path): static
     {
         if (str_contains($this->basePath . $path, "\0")) {
             throw new RouterException('A routes file path cannot hold a NUL byte');
@@ -68,7 +64,7 @@ class Router implements RouterInterface
         if (file_exists($this->basePath . $path)) {
             try {
                 $locator = new FileLocator([$this->basePath]);
-                $loader	= new YamlFileLoader($locator);
+                $loader = new YamlFileLoader($locator);
 
                 $collection = $loader->load($path);
 
@@ -86,58 +82,48 @@ class Router implements RouterInterface
      * Only getRoute() follows them; match() ignores them.
      *
      * @param array<string, string>  $redirects
-     * @return $this
      *
      * @throws RouterException  an empty or a same-path pair
      */
-    public function addRedirectPaths(array $redirects): self
+    public function addRedirectPaths(array $redirects): static
     {
         foreach ($redirects as $from => $to) {
-            $from = trim($from, '/');
+            // a numeric path (2024) comes back from the array as an int
+            $from = trim((string) $from, '/');
             $to = trim($to, '/');
-
-            if (empty($from) && empty($to)) {
-                throw new RouterException('Invalid redirect path: "' . $from . '" => "' . $to . '"');
-            }
 
             if ($from === $to) {
                 throw new RouterException('Invalid redirect path: "' . $from . '" => "' . $to . '"');
             }
 
-            $from = '' === $from ? '/' : '/' . $from . '/';
-            $to = '' === $to ? '/' : '/' . $to . '/';
-
-            $this->redirectPaths[$from] = $to;
+            $this->redirectPaths['' === $from ? '/' : '/' . $from . '/'] = '' === $to ? '/' : '/' . $to . '/';
         }
 
         return $this;
     }
 
     /**
-     * The route variables of a path (`_route`, the defaults, the placeholders), or false.
+     * The route variables of a path (`_route`, the defaults, the placeholders), or null.
      *
-     * false when no route matches, including a route that exists for another method
+     * null when no route matches, including a route that exists for another method
      * (405) or scheme. Any other error (a broken route, a condition without
-     * symfony/expression-language) is thrown since 2.1.0; it was turned into false.
+     * symfony/expression-language) is thrown.
      *
      * @param string|null  $pathinfo  the request's path info when null
-     * @return array<mixed>|false
+     * @return array<mixed>|null
      */
-    public function match(?string $pathinfo = null): array|false
+    public function match(?string $pathinfo = null): ?array
     {
         $pathinfo ??= $this->request->getPathInfo();
 
         $matcher = new UrlMatcher($this->collection, $this->requestContext);
 
         try {
-            if ($vars = $matcher->match($pathinfo)) {
-                return $vars;
-            }
+            return $matcher->match($pathinfo);
         } catch (RoutingException) {
             // no route, or not for this method / scheme
+            return null;
         }
-
-        return false;
     }
 
     /**
@@ -145,7 +131,7 @@ class Router implements RouterInterface
      *
      * @param array<string, mixed>  $params  placeholders; the others become the query string
      *
-     * @throws RouterException  an unknown route, and since 2.1.0 a missing or invalid parameter
+     * @throws RouterException  an unknown route, a missing or an invalid parameter
      *                          (Symfony's exception is getPrevious())
      */
     public function url(?string $name = null, array $params = [], bool $absolute = false): string
@@ -168,20 +154,20 @@ class Router implements RouterInterface
     }
 
     /**
-     * The Symfony route of a path, or false; follows the redirect map (a cycle ends it)
+     * The Symfony route of a path, or null; follows the redirect map (a cycle ends it)
      * and then sets the target as the `_redirect` attribute of the request.
      *
      * @param string|null  $pathinfo  the request's path info when null
      */
-    public function getRoute(?string $pathinfo = null): Route|false
+    public function getRoute(?string $pathinfo = null): ?Route
     {
         return $this->findRoute($pathinfo ?? $this->request->getPathInfo(), []);
     }
 
     /**
-     * @param string[] $redirectedFrom the paths already redirected from: a redirect cycle ends the search
+     * @param list<string>  $redirectedFrom  the paths already redirected from: a redirect cycle ends the search
      */
-    private function findRoute(string $pathinfo, array $redirectedFrom): Route|false
+    private function findRoute(string $pathinfo, array $redirectedFrom): ?Route
     {
         foreach ($this->collection as $route) {
             $compiledRoute = $route->compile();
@@ -220,14 +206,14 @@ class Router implements RouterInterface
             return $route;
         }
 
-        $redirect = $this->isAnOldRoute($pathinfo);
+        $redirect = $this->redirectPaths[$pathinfo] ?? null;
 
-        if ($redirect && !in_array($redirect, $redirectedFrom, true)) {
+        if (null !== $redirect && !in_array($redirect, $redirectedFrom, true)) {
             $this->request->attributes->set('_redirect', $redirect);
             return $this->findRoute($redirect, [...$redirectedFrom, $pathinfo]);
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -246,11 +232,7 @@ class Router implements RouterInterface
     {
         $path = trim($this->request->getPathInfo(), '/');
 
-        if ($path) {
-            $path .= '/';
-        }
-
-        return $path;
+        return '' === $path ? '' : $path . '/';
     }
 
     /**
@@ -265,10 +247,5 @@ class Router implements RouterInterface
             $routes[$name] = $route->getPath();
         }
         return $routes;
-    }
-
-    private function isAnOldRoute(string $path): string
-    {
-        return $this->redirectPaths[$path] ?? '';
     }
 }

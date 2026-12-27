@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.0.0 — 2026-12-27
+
+PHP >= 8.5, tested on 8.5 and 8.6, with Symfony 7.4 and 8. The same requests match the same routes. The 2.1 line
+stays open for fixes on PHP 8.2 to 8.4. How to move: [UPGRADE.md](UPGRADE.md).
+
+### Removed
+
+- `NoRoutesException`: the package never threw it.
+- `Generator\RouteInterface`: only `Generator\Route` was ever accepted.
+
+### Changed
+
+- "Nothing found" is `null`, no longer `false`: `match()` and `getRoute()` of the routers, `Generator\Routes::getRoute()`.
+- `Route` takes any `Contract\RouterInterface`, such as a `NullRouter`; it took a `Router` only.
+- The generator throws a `RouterException` (it extends `\RuntimeException`), not a bare `\Exception`.
+- Fluent methods return `static`.
+- Symfony 8 is accepted.
+- `declare(strict_types=1)` in every file.
+
+### Fixed
+
+- `Generator\Routes::addRoutes()` with a route array: replacing a URL kept the old name and JSON flag and merged the
+  vars, and a URL refused as already set had its vars changed all the same.
+- `getCurrentPath()` of `/0/` is `0/`; it lost its trailing slash.
+
+### Tests
+
+- PHPUnit 13.
+
 ## 2.1.0 — 2026-12-20
 
 PHP 8.2 to 8.6 compatibility; still `php >=8.2`. Read [UPGRADE.md](UPGRADE.md) for what 3.0.0 changes.
